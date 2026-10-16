@@ -1,172 +1,157 @@
-# ReturnGuard — AI-Powered Refund Decision System
+# ReturnGuard
 
-ReturnGuard is a local AI-assisted refund decision prototype built with Python, FastAPI, LangGraph, semantic search, and a locally hosted language model.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.143.2-009688?logo=fastapi&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-8%20passed-2EA44F)
 
-The project demonstrates how refund eligibility rules and company policy retrieval can work together to produce explainable refund decisions.
+ReturnGuard is an AI-assisted refund decision system prototype. It combines deterministic Python rules, semantic retrieval of refund policies, LangGraph workflow orchestration, and a locally hosted Qwen model to produce explainable decisions through a FastAPI API.
 
-## Features
+The decision rules control the outcome. The language model only explains that outcome and never authorizes a refund or transfers money.
 
-- **Rule-based decisions:** Evaluates refund requests using purchase age, order value, refund history, and the reason provided.
-- **Policy retrieval:** Uses Sentence Transformers to retrieve relevant policy passages through semantic similarity.
-- **LangGraph workflow:** Organizes order lookup, decision evaluation, policy retrieval, and explanation generation into a graph.
-- **Local AI explanations:** Uses an Ollama-hosted Qwen model to generate natural-language explanations without a paid LLM API.
-- **REST API:** Exposes functionality through FastAPI.
-- **Audit information:** Provides refund decision records and audit endpoints.
-- **Automated tests:** Includes pytest tests for the decision rules.
+## The Problem
 
-## Technology Stack
+Refund operations often need consistent rule application, relevant policy context, and an audit trail that a human reviewer can understand. ReturnGuard demonstrates those pieces in a small local-first system without connecting to payment providers or external customer data.
 
-- Python
-- FastAPI and Uvicorn
-- LangGraph
-- Sentence Transformers
-- Ollama and Qwen
-- SQLite
-- pytest
+## Key Features
+
+- Evaluates requests against a 30-day window, refund history, amount thresholds, and reason-based review rules.
+- Retrieves the three most relevant synthetic policy passages with Sentence Transformers.
+- Orchestrates order lookup, rule evaluation, policy retrieval, and explanation generation with LangGraph.
+- Uses Ollama and `qwen3:4b-q4_K_M` for local natural-language explanations.
+- Stores synthetic orders, refund evaluations, and audit events in SQLite.
+- Exposes health, order, refund, audit, and AI explanation endpoints.
+- Includes focused pytest coverage for the deterministic decision rules.
 
 ## Architecture
 
-```text
-Client
-  |
-  v
-FastAPI
-  |
-  v
-LangGraph Workflow
-  |
-  +--> Fetch Order from SQLite
-  |
-  +--> Evaluate Deterministic Rules
-  |
-  +--> Retrieve Relevant Policies
-  |
-  +--> Generate Explanation with Local Qwen
-  |
-  v
-Explainable API Response
+```mermaid
+flowchart TD
+    Client --> API[FastAPI]
+    API --> Rules[Deterministic refund rules]
+    Rules --> SQLite[(SQLite orders and audit data)]
+    API --> Graph[LangGraph workflow]
+    Graph --> Lookup[Fetch order]
+    Lookup --> Evaluate[Evaluate rules]
+    Evaluate --> Retrieve[Retrieve policy context]
+    Retrieve --> Embed[Sentence Transformers]
+    Retrieve --> Explain[Generate explanation]
+    Explain --> Ollama[Ollama: qwen3:4b-q4_K_M]
+    Explain --> Response[Decision and explanation response]
 ```
 
-The decision rules determine the outcome. The language model explains the result; it is not the authority for approving a refund.
+The `POST /refunds` path evaluates and stores a refund decision. The `POST /ai/explain` path runs the LangGraph workflow and returns the decision, retrieved policies, and local-model explanation; it does not process a payment.
 
-## Prerequisites
+## Technology Stack
 
-- Python 3.11 or another Python version compatible with the listed dependencies
+| Component | Role |
+|---|---|
+| Python | Application and rule implementation |
+| FastAPI | HTTP API and interactive OpenAPI documentation |
+| Uvicorn | Local ASGI server |
+| SQLite | Demonstration orders, refund records, and audit events |
+| LangGraph | Explicit multi-step explanation workflow |
+| Sentence Transformers | Semantic policy retrieval using `all-MiniLM-L6-v2` |
+| Ollama | Local model runtime |
+| Qwen | Natural-language explanation model: `qwen3:4b-q4_K_M` |
+| pytest | Automated tests for decision rules |
+
+## Linux Setup
+
+### Prerequisites
+
+- Python 3.12 (the current development environment uses Python 3.12.3)
 - Git
-- Ollama
-- Enough memory and disk space for the embedding model and local language model
+- Ollama for the AI explanation endpoint
+- Enough memory and disk space for the local models
 
-## Installation
-
-### 1. Clone the repository
+### Install
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/<your-github-username>/returnguard.git
 cd returnguard
-```
-
-Replace the placeholder with your repository URL after publishing the project.
-
-### 2. Create and activate a virtual environment
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Set up Ollama
-
-Install Ollama using its official installation instructions:
-
-https://ollama.com/download
-
-Start Ollama if it is not already running, then download the model:
+Install Ollama using its official Linux instructions at <https://ollama.com/download>, ensure the Ollama service is running, and pull the exact model used by the application:
 
 ```bash
 ollama pull qwen3:4b-q4_K_M
 ```
 
-The application expects Ollama to be available locally at:
+Ollama must be available at `http://localhost:11434`. The Sentence Transformers model may download automatically on the first AI explanation request, so initial setup requires network access.
 
-```text
-http://localhost:11434
-```
-
-The embedding model used by Sentence Transformers may download automatically on its first run. An internet connection is required for initial model downloads.
-
-### 5. Start the API
-
-From the project directory, run:
+### Start the API
 
 ```bash
+source .venv/bin/activate
 python -m uvicorn app.main:app --reload
 ```
 
-Open the interactive API documentation:
+Then open <http://127.0.0.1:8000/docs> for the interactive API documentation.
 
-http://127.0.0.1:8000/docs
+## API
 
-## API Endpoints
+The request schema for both POST endpoints is:
+
+```json
+{
+  "order_id": "ORD-1001",
+  "reason": "I changed my mind about this purchase"
+}
+```
+
+`order_id` must be non-empty. `reason` must contain 5 to 1000 characters.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/` | Root endpoint |
-| GET | `/health` | Health check |
-| GET | `/orders` | Retrieve orders |
-| POST | `/refunds` | Submit a refund request |
-| GET | `/refunds` | Retrieve refund records |
-| GET | `/refunds/{refund_id}/audit` | Inspect a refund audit record |
-| POST | `/ai/explain` | Generate an AI-assisted decision explanation |
+| GET | `/` | Return a welcome message and docs path |
+| GET | `/health` | Return service and database health information |
+| GET | `/orders` | List the seeded demonstration orders |
+| POST | `/refunds` | Evaluate and persist a deterministic refund decision; returns `201` |
+| GET | `/refunds` | List persisted refund evaluations |
+| GET | `/refunds/{refund_id}/audit` | Return audit events for a saved evaluation |
+| POST | `/ai/explain` | Run the LangGraph workflow and generate a local Qwen explanation |
 
-Use `/docs` to inspect the exact request schemas and try the endpoints interactively.
-
-## Example Workflow
-
-1. Submit a refund request for an existing order.
-2. The system evaluates the request using deterministic rules.
-3. Relevant policy passages are retrieved semantically.
-4. LangGraph coordinates the workflow.
-5. Ollama generates a natural-language explanation.
-6. The API returns the decision, explanation, and retrieved policy context.
-
-The application includes synthetic demonstration orders and policies. Outcomes depend on the request details and configured rules.
-
-## Running Tests
-
-Activate the virtual environment and run:
+Example deterministic evaluation:
 
 ```bash
+curl -X POST http://127.0.0.1:8000/refunds \
+  -H 'Content-Type: application/json' \
+  -d '{"order_id":"ORD-1001","reason":"I changed my mind about this purchase"}'
+```
+
+Example AI explanation request:
+
+```bash
+curl -X POST http://127.0.0.1:8000/ai/explain \
+  -H 'Content-Type: application/json' \
+  -d '{"order_id":"ORD-1001","reason":"The parcel says delivered but I never received it"}'
+```
+
+The AI endpoint requires both Ollama and the embedding model to be available. For exact response fields and generated OpenAPI schemas, use `/docs` or `/openapi.json` while the API is running.
+
+## Tests
+
+```bash
+source .venv/bin/activate
 python -m pytest -v
 ```
 
-The current test suite contains eight tests for the refund decision rules.
+The current suite contains eight tests covering the deterministic rules, including the return window, high-value requests, refund history, reason-based review, and ordinary eligible requests. It does not provide API integration tests or an evaluation of generated model explanations.
 
-## Limitations and Responsible Use
+## Limitations and Future Work
 
 - This is an educational portfolio prototype, not a production refund platform.
-- No money is transferred and no real refund is issued.
-- The policy documents and sample orders are synthetic.
-- Refund decisions use demonstration rules and are not legal, financial, or merchant-specific advice.
-- The local language model may generate inaccurate explanations; verify them against the actual decision and retrieved policies.
-- Authentication, authorization, production monitoring, and deployment hardening would be needed before real-world use.
-
-## Future Improvements
-
-- Add a frontend dashboard for refund review.
-- Improve audit logging and policy versioning.
-- Add role-based access control.
-- Expand automated tests for API endpoints and edge cases.
-- Add evaluation of retrieval quality and generated explanations.
-- Containerize the application for reproducible deployment.
+- Sample orders and policies are synthetic demonstrations, not merchant terms or legal advice.
+- No real refunds are processed, no money is transferred, and no payment provider is connected.
+- Authentication, authorization, persistent policy versioning, production monitoring, and deployment hardening are not implemented.
+- The local model can produce inaccurate wording; the deterministic decision and retrieved policy context should be reviewed.
+- Useful next steps include API integration tests, a reviewer dashboard, stronger audit controls, retrieval and explanation evaluation, and containerized deployment.
 
 ## Author
 
 **Pawan**
 
-Built as an AI engineering portfolio project to explore explainable decision systems, local LLMs, semantic retrieval, and workflow orchestration.
+ReturnGuard is an AI engineering portfolio project exploring explainable decision systems, local LLMs, semantic retrieval, and workflow orchestration.
