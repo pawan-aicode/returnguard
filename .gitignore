@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.backup
+*.before_rules
+*.before_langgraph
+
+# Model caches and generated files
+.cache/
+models/
+outputs/
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Local backup copies
+app/main.py.backup
+app/main.py.before_rules
+app/main.py.before_langgraph
+
+# Python cache directories
+__pycache__/
