@@ -288,7 +288,7 @@
     <section class="panel" id="policies">
       <h2>Policies</h2>
       <p class="sub">Synthetic demo policy set used by retrieval.</p>
-      <div class="rowline"><span class="mono">POL-001</span><b>Damaged or defective</b><span class="tag">Evidence review</span></div>
+      <div class="rowline"><span class="mono">POL-001</span><b>Damaged, wrong or expired</b><span class="tag">Evidence review</span></div>
       <div class="rowline"><span class="mono">POL-002</span><b>Missing deliveries</b><span class="tag">Verify delivery</span></div>
       <div class="rowline"><span class="mono">POL-003</span><b>Return window</b><span class="tag">30 days</span></div>
       <div class="rowline"><span class="mono">POL-004</span><b>High-value refunds</b><span class="tag">₹5,000+</span></div>
@@ -673,7 +673,7 @@ const policyFor = c => {
   if (f.includes("high_value_refund")) return ["POL-004","High-value refunds","Refund requests of ₹5,000 or more require manual review. A generated explanation is never treated as refund authorisation."];
   if (f.includes("high_refund_history")) return ["POL-005","Previous refund history","Three or more previous refunds trigger manual review. History alone does not prove misuse, so a reviewer examines the evidence first."];
   if (f.includes("missing_delivery_verification")) return ["POL-002","Missing deliveries","When an order shows delivered but the customer reports it missing, delivery details are checked before any decision is made."];
-  if (f.includes("product_issue_review")) return ["POL-001","Damaged or defective products","Customers reporting damage may be asked for supporting evidence. Claims needing verification are reviewed before a final decision."];
+  if (f.includes("product_issue_review")) return ["POL-001","Damaged, wrong or expired products","Customers reporting a product issue may be asked for supporting evidence. Claims needing verification are reviewed before a final decision."];
   return ["POL-003","Return window","The standard return window is 30 calendar days from purchase. This request falls inside it."];
 };
 const checkIcon = pass => pass
