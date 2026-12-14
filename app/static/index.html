@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReturnGuard — Help with an order</title>
+<style>
+  :root{
+    --ink:#1a1917; --sub:#625e57; --faint:#97928a; --line:#e3ded4; --line2:#efece5;
+    --bg:#fbfaf7; --panel:#fff; --accent:#0f766e; --accent-bg:#eef6f4;
+    --green:#067647; --amber:#b54708; --red:#b42318; --sel:#f3f1ea;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer}
+  a{color:inherit}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  [hidden]{display:none !important}
+
+  /* Header */
+  .topbar{background:var(--panel);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:1180px;margin:0 auto;padding:0 20px;height:56px;
+    display:flex;align-items:center;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .mark{width:28px;height:28px;border-radius:7px;background:var(--ink);display:grid;place-items:center;flex:none}
+  .brand span{font-weight:500;color:var(--sub);font-size:14px}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .env{font-size:12.5px;color:var(--sub);font-weight:600}
+  .env i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#12b76a;margin-right:6px}
+  .view-toggle{background:none;border:1px solid var(--line);border-radius:8px;
+    padding:7px 13px;font-size:13px;font-weight:600;color:var(--sub)}
+  .view-toggle:hover{color:var(--ink);background:var(--sel)}
+
+  /* Customer wizard */
+  .customer{max-width:680px;margin:0 auto;padding:34px 20px 72px}
+  .progress-row{display:flex;align-items:center;justify-content:space-between;
+    font-size:13px;color:var(--sub);font-weight:600;margin-bottom:10px}
+  .back-btn{background:none;border:0;padding:4px 0;font-size:14px;font-weight:600;color:var(--ink)}
+  .back-btn:hover{text-decoration:underline}
+  .progress{display:flex;gap:5px;margin-bottom:34px}
+  .progress i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+  .progress i.done{background:var(--ink)}
+  .customer h1{font-size:27px;font-weight:750;letter-spacing:-.02em;margin:0 0 8px;line-height:1.2}
+  .customer .lede{color:var(--sub);margin:0 0 26px;font-size:15px}
+  .order-note{font-size:13px;color:var(--faint);margin:-14px 0 22px}
+
+  .option{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:17px 18px;margin-bottom:10px;min-height:64px}
+  .option:hover{border-color:#c9c2b2}
+  .option.selected{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .option .radio{width:21px;height:21px;border-radius:50%;border:2px solid #c9c2b2;
+    flex:none;display:grid;place-items:center}
+  .option.selected .radio{border-color:var(--ink)}
+  .option.selected .radio:after{content:"";width:11px;height:11px;border-radius:50%;background:var(--ink)}
+  .option .grow{flex:1;min-width:0}
+  .option .name{font-weight:650;font-size:15.5px}
+  .option .meta{font-size:13px;color:var(--sub);margin-top:2px}
+  .option .amount{font-weight:750;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .delivered{font-size:12px;font-weight:700;color:var(--green)}
+  .option .chev{color:var(--faint);font-size:18px;flex:none}
+
+  .field-label{font-size:14px;font-weight:650;margin:24px 0 8px;display:block}
+  .field-hint{font-size:13px;color:var(--sub);margin:-3px 0 10px}
+  textarea{width:100%;border:1px solid #d5cfc0;border-radius:10px;padding:12px 14px;
+    font:inherit;background:#fff;color:var(--ink);outline:none;min-height:96px;resize:vertical}
+  textarea:focus{border-color:var(--ink)}
+  .photo-box{border:1px dashed #c9c2b2;border-radius:12px;background:var(--panel);
+    padding:18px;text-align:center}
+  .photo-box p{margin:0 0 12px;color:var(--sub);font-size:13.5px}
+  .photo-box img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto 12px}
+  .check-row{display:flex;gap:12px;align-items:flex-start;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:14px;cursor:pointer}
+  .check-row input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+  .check-row b{font-weight:650;display:block}
+  .check-row span{font-size:13px;color:var(--sub)}
+  .auto-box{background:var(--sel);border-radius:12px;padding:16px 18px;margin-top:24px}
+  .auto-box h2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--sub);margin:0 0 10px}
+  .sum-row{display:flex;justify-content:space-between;gap:18px;padding:7px 0;font-size:14.5px}
+  .sum-row span{color:var(--sub)}
+  .sum-row b{font-weight:650;text-align:right}
+  .sum-row + .sum-row{border-top:1px solid var(--line)}
+  .summary-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 18px}
+  .summary-card .sum-row{padding:13px 0}
+  .change-btn{background:none;border:0;color:var(--accent);font-weight:700;font-size:13px;padding:0}
+  .change-btn:hover{text-decoration:underline}
+
+  .continue-btn{width:100%;background:var(--ink);color:#fff;border:1px solid var(--ink);
+    border-radius:11px;padding:16px;font-size:16px;font-weight:700;margin-top:28px;min-height:56px}
+  .continue-btn:hover{background:#33302c}
+  .continue-btn:disabled{opacity:.35;cursor:not-allowed}
+  .plain-note{font-size:13px;color:var(--sub);text-align:center;margin-top:14px;line-height:1.55}
+  .error-note{font-size:14px;color:var(--red);font-weight:600;margin-top:14px;text-align:center}
+
+  /* Result */
+  .result-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:24px}
+  .result-icon{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:24px;font-weight:700}
+  .result-icon.eligible{background:#e6f4ea;color:var(--green)}
+  .result-icon.manual_review{background:#fef3e2;color:var(--amber)}
+  .result-icon.ineligible{background:#fdeceb;color:var(--red)}
+  .result-head h1{margin-bottom:4px}
+  .result-head p{margin:0;color:var(--sub)}
+  .result-amount{font-size:34px;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px;
+    font-variant-numeric:tabular-nums}
+  .track{list-style:none;margin:8px 0 0;padding:0}
+  .track li{position:relative;padding:0 0 20px 32px}
+  .track li:before{content:"";position:absolute;left:5px;top:4px;width:11px;height:11px;
+    border-radius:50%;background:#fff;border:2px solid #cfc9bc}
+  .track li.done:before{background:var(--accent);border-color:var(--accent)}
+  .track li.now:before{background:#fff;border-color:var(--amber)}
+  .track li:after{content:"";position:absolute;left:10px;top:19px;bottom:0;width:1px;background:var(--line)}
+  .track li:last-child:after{display:none}
+  .track b{font-size:15px;font-weight:650;display:block}
+  .track span{font-size:13.5px;color:var(--sub)}
+  .policy-small{font-size:13px;color:var(--sub);border-top:1px solid var(--line);
+    padding-top:16px;margin-top:8px;line-height:1.6}
+  .result-actions{display:grid;gap:10px;margin-top:26px}
+  .secondary-btn{width:100%;background:#fff;color:var(--ink);border:1px solid #d5cfc0;
+    border-radius:11px;padding:15px;font-size:15px;font-weight:650;min-height:54px}
+  .secondary-btn:hover{background:var(--sel)}
+
+  /* Reviewer view (existing V3 workspace) */
+  .reviewer{max-width:1380px;margin:0 auto;padding:26px 22px 56px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px}
+  .page-head h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
+  .page-head p{margin:5px 0 0;color:var(--sub);font-size:13.5px}
+  .page-head p b{color:var(--ink);font-weight:650}
+  .filters{display:flex;gap:2px;background:#eceae4;border-radius:9px;padding:3px}
+  .filters button{border:0;background:transparent;border-radius:7px;padding:6px 13px;font-size:13px;font-weight:600;color:var(--sub)}
+  .filters button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(25,24,23,.12)}
+  .workspace{display:grid;grid-template-columns:318px minmax(0,1fr) 322px;gap:0;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .col{min-width:0}
+  .col + .col{border-left:1px solid var(--line2)}
+  .col-head{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;border-bottom:1px solid var(--line2)}
+  .col-head h2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:0}
+  .col-head span{font-size:12.5px;color:var(--faint);font-weight:600}
+  .queue-item{display:block;width:100%;text-align:left;background:none;border:0;
+    border-bottom:1px solid var(--line2);padding:15px 18px 14px 16px;position:relative}
+  .queue-item:hover{background:#faf9f6}
+  .queue-item.selected{background:var(--sel)}
+  .queue-item.selected:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ink)}
+  .q-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .q-amount{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+  .q-time{font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .q-meta{font-size:12px;color:var(--faint);margin-top:2px}
+  .q-reason{font-size:13px;color:#45413a;margin-top:7px;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+  .status i{width:7px;height:7px;border-radius:50%;flex:none}
+  .status.eligible{color:var(--green)} .status.eligible i{background:#12b76a}
+  .status.manual_review{color:var(--amber)} .status.manual_review i{background:#f79009}
+  .status.ineligible{color:var(--red)} .status.ineligible i{background:#f04438}
+  .q-status{margin-top:9px}
+  .empty{padding:36px 20px;text-align:center;color:var(--faint);font-size:13.5px}
+  .detail{padding:24px 28px}
+  .detail .case-id{font-size:12px;color:var(--faint);font-weight:600}
+  .detail .amount-row{display:flex;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
+  .detail .amount{font-size:38px;font-weight:750;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .detail .held{font-size:13px;color:var(--sub)}
+  .reason-quote{margin:22px 0 0;padding:16px 18px;background:#faf9f6;border:1px solid var(--line2);
+    border-radius:11px;font-size:15px;line-height:1.6;color:#33302a}
+  .reason-quote span{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;
+    border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+  .fact{padding:14px 16px 14px 0}
+  .fact span{display:block;font-size:11.5px;color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .fact b{display:block;margin-top:4px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .section-title{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--sub);margin:26px 0 12px}
+  .timeline{list-style:none;margin:0;padding:0}
+  .timeline li{position:relative;padding:0 0 18px 26px}
+  .timeline li:before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;
+    border-radius:50%;background:#fff;border:2px solid #cfc9bc}
+  .timeline li.done:before{background:var(--accent);border-color:var(--accent)}
+  .timeline li:after{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--line)}
+  .timeline li:last-child:after{display:none}
+  .timeline b{font-size:13.5px;font-weight:650}
+  .timeline p{margin:2px 0 0;font-size:12.5px;color:var(--sub)}
+  .policy-box{border:1px solid var(--line);border-radius:11px;padding:16px 18px;background:#fff}
+  .policy-box .pid{font-size:12px;font-weight:700;color:var(--accent)}
+  .policy-box h3{margin:5px 0 6px;font-size:15px;font-weight:700}
+  .policy-box p{margin:0;font-size:13.5px;color:#45413a;line-height:1.6}
+  .rail{padding:20px;background:#fcfbf8}
+  .rail h2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:0 0 14px}
+  .verdict{font-size:19px;font-weight:750;line-height:1.25}
+  .verdict-sub{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.55}
+  .checks{margin:18px 0 0;border-top:1px solid var(--line2)}
+  .check{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line2);font-size:13px}
+  .check .ic{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+  .check.pass .ic{background:var(--accent-bg);color:var(--accent)}
+  .check.flag .ic{background:#fef3e2;color:var(--amber)}
+  .check b{font-weight:650;display:block}
+  .check span{color:var(--sub);font-size:12.5px}
+  .check .val{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .explain{margin-top:18px;font-size:13px;line-height:1.65;color:#45413a}
+  .explain span{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}
+  .btn{background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:8px;
+    padding:8px 15px;font-weight:600;font-size:13.5px}
+  .btn.approve{background:var(--accent);border-color:var(--accent);padding:11px}
+  .btn.reject{background:#fff;color:var(--red);border-color:#e8c4bf;padding:11px}
+  .fine{font-size:11.5px;color:var(--faint);line-height:1.55;margin-top:10px}
+  .guardrails{margin-top:22px;border-top:1px solid var(--line2);padding-top:16px}
+  .guardrails div{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;color:var(--sub)}
+  .guardrails b{color:var(--ink);font-weight:650}
+  .below{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .panel h2{font-size:15px;font-weight:700;margin:0}
+  .panel .sub{font-size:12.5px;color:var(--faint);margin:3px 0 8px}
+  .rowline{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+  .rowline:last-child{border-bottom:0}
+  .rowline b{font-weight:650}
+  .rowline p{margin:1px 0 0;font-size:12.5px;color:var(--faint)}
+  .tag{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--sub);
+    border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+  .toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:#fff;border-radius:10px;
+    padding:13px 17px;font-size:13.5px;font-weight:550;opacity:0;transform:translateY(8px);
+    transition:.2s;pointer-events:none;max-width:440px;z-index:60}
+  .toast.show{opacity:1;transform:none}
+  @media(max-width:1020px){.workspace{grid-template-columns:280px minmax(0,1fr)}.rail-col{display:none}.below{grid-template-columns:1fr}}
+  @media(max-width:760px){
+    .workspace{grid-template-columns:1fr}
+    .brand span,.env{display:none}
+    .customer{padding:24px 16px 56px}
+    .customer h1{font-size:24px}
+    .option{padding:15px 14px}
+    .topbar-in{padding:0 16px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      ReturnGuard <span>Help with an order</span>
+    </div>
+    <div class="top-right">
+      <span class="env"><i></i><span id="apiState">Demo</span></span>
+      <button class="view-toggle" id="viewToggle">Reviewer view</button>
+    </div>
+  </div>
+</header>
+
+<!-- Customer flow -->
+<main class="customer" id="customerView">
+  <div id="wizard"></div>
+</main>
+
+<!-- Reviewer view: existing V3 case-review workspace -->
+<main class="reviewer" id="reviewerView" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Review queue</h1>
+      <p id="summary">Loading cases…</p>
+    </div>
+    <div class="filters" id="filters">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="manual_review">Needs review</button>
+      <button data-filter="eligible">Eligible</button>
+      <button data-filter="ineligible">Ineligible</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <section class="col">
+      <div class="col-head"><h2>Cases</h2><span id="queueCount"></span></div>
+      <div id="queue"><div class="empty">Loading…</div></div>
+    </section>
+    <section class="col detail" id="detail"><div class="empty">Select a case.</div></section>
+    <aside class="col rail-col"><div class="rail" id="rail"><div class="empty">No case selected.</div></div></aside>
+  </div>
+
+  <div class="below">
+    <section class="panel" id="eval">
+      <h2>Evaluation</h2>
+      <p class="sub" id="evalSub">Deterministic rule evaluation against labelled scenarios.</p>
+      <div id="evalRows"><div class="rowline"><div><b>Loading report</b></div></div></div>
+    </section>
+    <section class="panel" id="policies">
+      <h2>Policies</h2>
+      <p class="sub">Synthetic demo policy set used by retrieval.</p>
+      <div class="rowline"><span class="mono">POL-001</span><b>Damaged or defective</b><span class="tag">Evidence review</span></div>
+      <div class="rowline"><span class="mono">POL-002</span><b>Missing deliveries</b><span class="tag">Verify delivery</span></div>
+      <div class="rowline"><span class="mono">POL-003</span><b>Return window</b><span class="tag">30 days</span></div>
+      <div class="rowline"><span class="mono">POL-004</span><b>High-value refunds</b><span class="tag">₹5,000+</span></div>
+      <div class="rowline"><span class="mono">POL-005</span><b>Refund history</b><span class="tag">3+ past refunds</span></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "₹" + Number(n).toLocaleString("en-IN");
+const pretty = s => String(s || "").replaceAll("_", " ");
+const title = s => pretty(s).replace(/\b\w/g, c => c.toUpperCase());
+const when = d => new Date(d).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+async function api(path, options){
+  const r = await fetch(path, options);
+  if(!r.ok) throw new Error("Request failed (" + r.status + ")");
+  return r.json();
+}
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),4200); }
+
+/* Demo catalogue: product names for the synthetic demo orders.
+   Amount, age and refund history always come from the API. */
+const PRODUCTS = {
+  "ORD-1001": "Wireless earbuds",
+  "ORD-1002": "Smartphone",
+  "ORD-1003": "Running shoes",
+  "ORD-1004": "Mixer grinder",
+  "ORD-1005": "Backpack",
+};
+const ISSUES = [
+  {id:"missing_item",  name:"An item is missing",       meta:"Something from this order was not in the package",
+   reason:"An item is missing from my delivered order.", photo:true},
+  {id:"wrong_item",    name:"I got the wrong item",     meta:"The item delivered is not what I ordered",
+   reason:"I received the wrong item in this order.", photo:true},
+  {id:"damaged",       name:"Damaged or not working",   meta:"The item arrived damaged or defective",
+   reason:"The product arrived damaged and does not work.", photo:true},
+  {id:"expired",       name:"Item is expired",          meta:"The item is past its expiry date",
+   reason:"The item delivered was expired.", photo:true},
+  {id:"not_delivered", name:"Order not delivered",      meta:"It shows delivered, but I never received it",
+   reason:"My order says delivered but I never received it.", photo:false},
+  {id:"other",         name:"Something else",           meta:"Tell us what happened in your own words",
+   reason:"", photo:false},
+];
+const RESOLUTIONS = [
+  {id:"refund",      name:"Refund",           meta:"Money back to my original payment method"},
+  {id:"replacement", name:"Replacement",      meta:"Send the same item again"},
+  {id:"wallet",      name:"Wallet credit",    meta:"Credit I can use on my next order"},
+];
+
+let orders = [], cases = [], filter = "all", selectedId = null;
+let lastExplanation = {}, lastPolicies = {}, lastMode = {};
+let reviewerLoaded = false;
+
+/* Wizard state */
+const wiz = { step:1, orderId:null, issueId:null, description:"", photoName:"",
+              checkedAround:false, resolutionId:"refund", result:null, error:"" };
+const order = () => orders.find(o => o.order_id === wiz.orderId);
+const issue = () => ISSUES.find(i => i.id === wiz.issueId);
+const resolution = () => RESOLUTIONS.find(r => r.id === wiz.resolutionId);
+const deliveredOn = o => new Date(Date.now() - o.days_since_purchase * 864e5)
+  .toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+
+function progressHtml(step){
+  return `<div class="progress-row">
+      ${step > 1 ? `<button class="back-btn" id="backBtn">← Back</button>` : "<span></span>"}
+      <span>Step ${step} of 5</span>
+    </div>
+    <div class="progress">${[1,2,3,4,5].map(n =>
+      `<i class="${n <= step ? "done" : ""}"></i>`).join("")}</div>`;
+}
+function optionHtml({selected, name, meta, right}){
+  return `<button class="option ${selected ? "selected" : ""}" data-option>
+    <span class="radio"></span>
+    <span class="grow"><span class="name">${esc(name)}</span>
+    ${meta ? `<span class="meta" style="display:block">${esc(meta)}</span>` : ""}</span>
+    ${right || ""}
+  </button>`;
+}
+function bindOptions(handler){
+  document.querySelectorAll("[data-option]").forEach((el, i) =>
+    el.onclick = () => handler(i));
+}
+function bindBack(){
+  const b = $("backBtn");
+  if(b) b.onclick = () => { wiz.step -= 1; wiz.error = ""; renderWizard(); };
+}
+
+function renderStep1(){
+  $("wizard").innerHTML = `
+    ${progressHtml(1)}
+    <h1>Which order is this about?</h1>
+    <p class="lede">Choose the order you need help with.</p>
+    <p class="order-note">Demo orders. No real orders or money are involved.</p>
+    <div id="orderList">${orders.length ? "" : '<p class="lede">Loading your orders…</p>'}</div>`;
+  $("orderList").innerHTML = orders.map(o => optionHtml({
+    selected: wiz.orderId === o.order_id,
+    name: PRODUCTS[o.order_id] || o.order_id,
+    meta: `${o.order_id} · Delivered ${deliveredOn(o)}`,
+    right: `<span><span class="delivered">Delivered</span><br>
+            <span class="amount">${esc(money(o.amount))}</span></span>`,
+  })).join("");
+  bindOptions(i => { wiz.orderId = orders[i].order_id; wiz.step = 2; renderWizard(); });
+}
+
+function renderStep2(){
+  const o = order();
+  $("wizard").innerHTML = `
+    ${progressHtml(2)}
+    <h1>What went wrong?</h1>
+    <p class="lede">${esc(PRODUCTS[o.order_id] || o.order_id)} · ${esc(o.order_id)} · ${esc(money(o.amount))}</p>
+    <div id="issueList"></div>`;
+  $("issueList").innerHTML = ISSUES.map(i => optionHtml({
+    selected: wiz.issueId === i.id, name: i.name, meta: i.meta,
+    right: '<span class="chev">›</span>',
+  })).join("");
+  bindOptions(i => { wiz.issueId = ISSUES[i].id; wiz.step = 3; wiz.error = ""; renderWizard(); });
+  bindBack();
+}
+
+function renderStep3(){
+  const o = order(), i = issue();
+  const descLabel = i.id === "other" ? "What happened?" : "Anything else we should know? (optional)";
+  $("wizard").innerHTML = `
+    ${progressHtml(3)}
+    <h1>Tell us a little more</h1>
+    <p class="lede">${esc(i.name)} · ${esc(PRODUCTS[o.order_id] || o.order_id)}</p>
+
+    <label class="field-label" for="desc" style="margin-top:0">${esc(descLabel)}</label>
+    <textarea id="desc" maxlength="600"
+      placeholder="${i.id === "other" ? "Write it in your own words" : "A short note is enough"}">${esc(wiz.description)}</textarea>
+
+    ${i.photo ? `
+      <label class="field-label">Add a photo (optional)</label>
+      <p class="field-hint">A photo of the item helps us check faster, like Blinkit and Swiggy ask for.</p>
+      <div class="photo-box" id="photoBox">
+        ${wiz.photoName ? `<p><b>${esc(wiz.photoName)}</b> selected</p>` : "<p>No photo added yet</p>"}
+        <button class="view-toggle" id="photoBtn" type="button">${wiz.photoName ? "Change photo" : "Add photo"}</button>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <p style="margin:12px 0 0;font-size:12.5px">Demo only. The photo is previewed on your device and is not uploaded or stored.</p>
+      </div>` : ""}
+
+    ${i.id === "not_delivered" ? `
+      <label class="check-row">
+        <input type="checkbox" id="checkedAround" ${wiz.checkedAround ? "checked" : ""}>
+        <span><b>I already checked around</b>
+        <span>I checked with family, security, or the delivery spot, and the order is not there.</span></span>
+      </label>` : ""}
+
+    <div class="auto-box">
+      <h2>From your order</h2>
+      <div class="sum-row"><span>Order amount</span><b>${esc(money(o.amount))}</b></div>
+      <div class="sum-row"><span>Delivered on</span><b>${esc(deliveredOn(o))}</b></div>
+      <div class="sum-row"><span>Order</span><b>${esc(o.order_id)}</b></div>
+    </div>
+    ${wiz.error ? `<p class="error-note">${esc(wiz.error)}</p>` : ""}
+    <button class="continue-btn" id="continueBtn">Continue</button>`;
+  bindBack();
+  const photoBtn = $("photoBtn");
+  if(photoBtn){
+    photoBtn.onclick = () => $("photoInput").click();
+    $("photoInput").onchange = e => {
+      const file = e.target.files[0];
+      if(!file) return;
+      wiz.photoName = file.name;
+      wiz.description = $("desc").value;
+      renderStep3();
+      const url = URL.createObjectURL(file);
+      const img = document.createElement("img");
+      img.src = url; img.alt = "Photo preview";
+      $("photoBox").prepend(img);
+    };
+  }
+  $("continueBtn").onclick = () => {
+    wiz.description = $("desc").value.trim();
+    const ca = $("checkedAround");
+    if(ca) wiz.checkedAround = ca.checked;
+    if(i.id === "other" && wiz.description.length < 5){
+      wiz.error = "Please tell us what happened, in a few words.";
+      renderStep3();
+      return;
+    }
+    wiz.error = "";
+    wiz.step = 4;
+    renderWizard();
+  };
+}
+
+function renderStep4(){
+  $("wizard").innerHTML = `
+    ${progressHtml(4)}
+    <h1>What would you like?</h1>
+    <p class="lede">Choose one. We will check it against the refund policy before confirming.</p>
+    <div id="resolutionList"></div>
+    <button class="continue-btn" id="continueBtn">Continue</button>`;
+  $("resolutionList").innerHTML = RESOLUTIONS.map(r => optionHtml({
+    selected: wiz.resolutionId === r.id, name: r.name, meta: r.meta,
+  })).join("");
+  bindOptions(i => { wiz.resolutionId = RESOLUTIONS[i].id; renderStep4(); });
+  bindBack();
+  $("continueBtn").onclick = () => { wiz.step = 5; wiz.error = ""; renderWizard(); };
+}
+
+function summaryRows(withChange){
+  const o = order(), i = issue(), r = resolution();
+  const change = step => withChange
+    ? ` <button class="change-btn" data-change="${step}">Change</button>` : "";
+  return `
+    <div class="sum-row"><span>Order</span>
+      <b>${esc(PRODUCTS[o.order_id] || o.order_id)} · ${esc(o.order_id)}${change(1)}</b></div>
+    <div class="sum-row"><span>Problem</span><b>${esc(i.name)}${change(2)}</b></div>
+    ${wiz.description ? `<div class="sum-row"><span>Your note</span><b>${esc(wiz.description)}${change(3)}</b></div>` : ""}
+    ${wiz.photoName ? `<div class="sum-row"><span>Photo</span><b>${esc(wiz.photoName)} (preview only)</b></div>` : ""}
+    <div class="sum-row"><span>You asked for</span><b>${esc(r.name)}${change(4)}</b></div>
+    <div class="sum-row"><span>Order amount</span><b>${esc(money(o.amount))}</b></div>
+    <div class="sum-row"><span>Delivered on</span><b>${esc(deliveredOn(o))}</b></div>`;
+}
+
+function renderStep5(){
+  $("wizard").innerHTML = `
+    ${progressHtml(5)}
+    <h1>Check and submit</h1>
+    <p class="lede">Make sure this looks right. Submitting takes a few seconds.</p>
+    <div class="summary-card">${summaryRows(true)}</div>
+    ${wiz.error ? `<p class="error-note">${esc(wiz.error)}</p>` : ""}
+    <button class="continue-btn" id="submitBtn">Submit request</button>
+    <p class="plain-note">Demo only. No real money will move.<br>
+    A policy check decides the outcome. The explanation never changes the decision.</p>`;
+  bindBack();
+  document.querySelectorAll("[data-change]").forEach(b =>
+    b.onclick = () => { wiz.step = Number(b.dataset.change); renderWizard(); });
+  $("submitBtn").onclick = submitRequest;
+}
+
+function buildReason(){
+  const i = issue(), r = resolution();
+  const parts = [];
+  if(i.reason) parts.push(i.reason);
+  if(wiz.description) parts.push(wiz.description);
+  if(i.id === "not_delivered" && wiz.checkedAround)
+    parts.push("I already checked with family and security and it is not there.");
+  if(wiz.photoName) parts.push("Customer offered a photo as proof in the demo flow.");
+  parts.push(`Requested resolution: ${r.name.toLowerCase()}.`);
+  return parts.join(" ").slice(0, 1000);
+}
+
+async function submitRequest(){
+  const btn = $("submitBtn");
+  btn.disabled = true; btn.textContent = "Checking your request…";
+  const reason = buildReason();
+  try{
+    const created = await api("/refunds", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({order_id: wiz.orderId, reason})});
+    let explanation = "", policies = [], mode = "template";
+    try{
+      const ai = await api("/ai/explain", {method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({order_id: wiz.orderId, reason})});
+      explanation = ai.ai_explanation || "";
+      policies = ai.retrieved_policies || [];
+      mode = ai.explanation_mode || "template";
+      if(explanation) lastExplanation[created.refund_id] = explanation;
+      if(policies.length) lastPolicies[created.refund_id] = policies;
+      lastMode[created.refund_id] = mode + (ai.llm_model ? " · " + ai.llm_model : "");
+    }catch(e){ /* decision reason is shown instead */ }
+    wiz.result = {...created, explanation, policies, mode};
+    wiz.step = 6;
+    cases = (await api("/refunds")).refunds;
+    if(reviewerLoaded) renderQueue();
+    renderWizard();
+    window.scrollTo({top:0});
+  }catch(e){
+    wiz.error = "We could not submit your request. Please try again.";
+    renderStep5();
+  }
+}
+
+function resultCopy(c){
+  const r = resolution();
+  const flags = c.risk_flags || [];
+  if(c.status === "eligible"){
+    const head = r.id === "replacement" ? "Replacement approved"
+               : r.id === "wallet" ? "Wallet credit approved" : "Refund approved";
+    return {head, icon:"✓",
+      sub:"Your request passed the policy check in this demo.",
+      why:"Your order is inside the return window and nothing needs extra checking.",
+      next: r.id === "replacement"
+        ? "In a real store, the replacement would be packed and shipped next."
+        : "In a real store, the money would go back to your original payment method in 3 to 5 working days.",
+      track:[["Submitted","We received your request","done"],
+             ["Checked","Policy check completed","done"],
+             ["Decision","Approved in this demo","done"],
+             [r.id === "replacement" ? "Replacement sent" : "Refund processed",
+              "Demo only, no real money or parcel moves","now"]]};
+  }
+  if(c.status === "ineligible"){
+    return {head:"Not eligible", icon:"×",
+      sub:"This request does not pass the policy check.",
+      why: flags.includes("outside_refund_window")
+        ? "This order was delivered more than 30 days ago, so it is outside the return window."
+        : c.decision_reason,
+      next:"If you think this is wrong, a support person can look at it again. Nothing more is needed from you here.",
+      track:[["Submitted","We received your request","done"],
+             ["Checked","Policy check completed","done"],
+             ["Decision","Not eligible under the policy","done"]]};
+  }
+  let why = "A person needs to check this request before a final decision.";
+  if(flags.includes("missing_delivery_verification"))
+    why = "We need to verify the delivery first, because the order shows delivered.";
+  else if(flags.includes("product_issue_review"))
+    why = "We need to check the item issue, and a photo may be asked for.";
+  else if(flags.includes("high_value_refund"))
+    why = "This is a high-value order, so a person checks it before any refund.";
+  else if(flags.includes("high_refund_history"))
+    why = "Because of past refunds on this account, a person checks this request first.";
+  return {head:"Needs review", icon:"◷",
+    sub:"Your request is with our team. No final decision yet.",
+    why,
+    next:"In a real store, you would get an update here and by message, usually within 1 to 2 working days. Keep the item and packaging until then.",
+    track:[["Submitted","We received your request","done"],
+           ["Checked","Policy check completed","done"],
+           ["Decision","Waiting for a person to review","now"],
+           [r.id === "replacement" ? "Replacement sent" : "Refund processed",
+            "Only after the review is approved",""]]};
+}
+
+function renderResult(){
+  const c = wiz.result, copy = resultCopy(c), o = order();
+  const topPolicy = (c.policies || [])[0];
+  $("wizard").innerHTML = `
+    <div class="result-head">
+      <div class="result-icon ${esc(c.status)}">${esc(copy.icon)}</div>
+      <div><h1>${esc(copy.head)}</h1><p>${esc(copy.sub)}</p></div>
+    </div>
+    <div class="summary-card">
+      <div class="sum-row"><span>Order</span>
+        <b>${esc(PRODUCTS[o.order_id] || o.order_id)} · ${esc(o.order_id)}</b></div>
+      <div class="sum-row"><span>Problem</span><b>${esc(issue().name)}</b></div>
+      <div class="sum-row"><span>You asked for</span><b>${esc(resolution().name)}</b></div>
+      <div class="sum-row"><span>Case ID</span><b class="mono">${esc(c.refund_id)}</b></div>
+    </div>
+    <p class="field-label" style="margin-top:26px">Order amount</p>
+    <div class="result-amount">${esc(money(c.amount))}</div>
+    <p class="lede" style="margin-bottom:6px">${esc(copy.why)}</p>
+    <p class="lede">${esc(copy.next)}</p>
+    ${c.explanation ? `<p class="lede" style="font-size:14px">${esc(c.explanation)}</p>` : ""}
+    <h2 class="field-label" style="margin-top:28px">Track your request</h2>
+    <ul class="track">${copy.track.map(([name, note, state]) =>
+      `<li class="${esc(state)}"><b>${esc(name)}</b><span>${esc(note)}</span></li>`).join("")}
+    </ul>
+    ${topPolicy ? `<p class="policy-small">Policy reference ${esc(topPolicy.id)} ·
+      ${esc(topPolicy.topic)}. Demo policy, checked by rules.
+      Explanation mode: ${esc(c.mode || "template")}.</p>` : ""}
+    <p class="policy-small">Demo only. No real money has moved and no parcel will be sent.</p>
+    <div class="result-actions">
+      <button class="secondary-btn" id="againBtn">Start another request</button>
+      <button class="secondary-btn" id="reviewerBtn">See this case in reviewer view</button>
+    </div>`;
+  $("againBtn").onclick = () => {
+    Object.assign(wiz, {step:1, orderId:null, issueId:null, description:"",
+      photoName:"", checkedAround:false, resolutionId:"refund", result:null, error:""});
+    renderWizard(); window.scrollTo({top:0});
+  };
+  $("reviewerBtn").onclick = () => showReviewer(c.refund_id);
+}
+
+function renderWizard(){
+  if(wiz.step === 1) renderStep1();
+  else if(wiz.step === 2) renderStep2();
+  else if(wiz.step === 3) renderStep3();
+  else if(wiz.step === 4) renderStep4();
+  else if(wiz.step === 5) renderStep5();
+  else renderResult();
+}
+
+/* ---------- Reviewer view ---------- */
+const policyFor = c => {
+  const f = c.risk_flags || [];
+  if (f.includes("outside_refund_window")) return ["POL-003","Return window","The standard return window is 30 calendar days from purchase. Requests after that point are not eligible under this rule, and any exception needs an authorised human decision."];
+  if (f.includes("high_value_refund")) return ["POL-004","High-value refunds","Refund requests of ₹5,000 or more require manual review. A generated explanation is never treated as refund authorisation."];
+  if (f.includes("high_refund_history")) return ["POL-005","Previous refund history","Three or more previous refunds trigger manual review. History alone does not prove misuse, so a reviewer examines the evidence first."];
+  if (f.includes("missing_delivery_verification")) return ["POL-002","Missing deliveries","When an order shows delivered but the customer reports it missing, delivery details are checked before any decision is made."];
+  if (f.includes("product_issue_review")) return ["POL-001","Damaged or defective products","Customers reporting damage may be asked for supporting evidence. Claims needing verification are reviewed before a final decision."];
+  return ["POL-003","Return window","The standard return window is 30 calendar days from purchase. This request falls inside it."];
+};
+const checkIcon = pass => pass
+  ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>'
+  : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 5v9M12 18.5v.5"/></svg>';
+
+function renderQueue(){
+  const rows = cases.filter(c => filter === "all" || c.status === filter);
+  $("queue").innerHTML = rows.length ? rows.map(c => `
+    <button class="queue-item ${c.refund_id===selectedId ? "selected" : ""}" data-id="${esc(c.refund_id)}">
+      <div class="q-top"><span class="q-amount">${esc(money(c.amount))}</span>
+      <span class="q-time">${esc(when(c.created_at))}</span></div>
+      <div class="q-meta mono">${esc(c.refund_id)} · ${esc(c.order_id)}</div>
+      <div class="q-reason">${esc(c.reason)}</div>
+      <div class="q-status"><span class="status ${esc(c.status)}"><i></i>${esc(title(c.status))}</span></div>
+    </button>`).join("") : `<div class="empty">No cases in this view.</div>`;
+  document.querySelectorAll(".queue-item").forEach(el =>
+    el.onclick = () => selectCase(el.dataset.id));
+  $("queueCount").textContent = rows.length + " of " + cases.length;
+  const review = cases.filter(c=>c.status==="manual_review").length;
+  $("summary").innerHTML =
+    "<b>" + cases.length + " cases</b> · " + review + " need review · " +
+    cases.filter(c=>c.status==="eligible").length + " eligible · " +
+    cases.filter(c=>c.status==="ineligible").length + " ineligible. Mock orders, no real money.";
+}
+function checksFor(c){
+  const o = orders.find(x => x.order_id === c.order_id) || {};
+  const f = c.risk_flags || [];
+  return [
+    {pass: !f.includes("outside_refund_window"), name:"Return window",
+     note: f.includes("outside_refund_window") ? "Outside the 30-day window" : "Inside the 30-day window",
+     val: (o.days_since_purchase ?? "–") + " days"},
+    {pass: !f.includes("high_value_refund"), name:"Amount threshold",
+     note: f.includes("high_value_refund") ? "At or above ₹5,000, needs a person" : "Below the review threshold",
+     val: money(c.amount)},
+    {pass: !f.includes("high_refund_history"), name:"Refund history",
+     note: f.includes("high_refund_history") ? "Repeat refunds, needs a person" : "No repeat pattern",
+     val: (o.previous_refunds ?? "–") + " past"},
+    {pass: !f.includes("product_issue_review") && !f.includes("missing_delivery_verification"),
+     name:"Claim type",
+     note: f.includes("missing_delivery_verification") ? "Delivery must be verified"
+         : f.includes("product_issue_review") ? "Evidence may be required" : "Standard claim",
+     val: f.includes("missing_delivery_verification") ? "Verify" : f.includes("product_issue_review") ? "Evidence" : "Standard"},
+  ];
+}
+async function selectCase(id){
+  selectedId = id;
+  renderQueue();
+  const c = cases.find(x => x.refund_id === id);
+  if(!c) return;
+  const o = orders.find(x => x.order_id === c.order_id) || {};
+  const [pid, ptitle, ptext] = policyFor(c);
+  const held = c.status === "manual_review" ? "held for human review"
+             : c.status === "eligible" ? "passed every rule check"
+             : "stopped by a hard rule";
+  $("detail").innerHTML = `
+    <div class="case-id mono">${esc(c.refund_id)} · ${esc(c.order_id)} · ${esc(when(c.created_at))}</div>
+    <div class="amount-row">
+      <div class="amount">${esc(money(c.amount))}</div>
+      <span class="status ${esc(c.status)}"><i></i>${esc(title(c.status))}</span>
+      <span class="held">Refund ${esc(held)}. No money has moved.</span>
+    </div>
+    <div class="reason-quote"><span>Customer said</span>${esc(c.reason)}</div>
+    <div class="facts">
+      <div class="fact"><span>Order</span><b>${esc(c.order_id)}</b></div>
+      <div class="fact"><span>Order age</span><b>${esc(o.days_since_purchase ?? "–")} days</b></div>
+      <div class="fact"><span>Past refunds</span><b>${esc(o.previous_refunds ?? "–")}</b></div>
+      <div class="fact"><span>Flags</span><b>${esc((c.risk_flags||[]).length || "None")}</b></div>
+    </div>
+    <div class="section-title">What happened</div>
+    <ul class="timeline" id="timeline"><li>Loading audit trail…</li></ul>
+    <div class="section-title">Policy evidence</div>
+    ${(lastPolicies[c.refund_id] && lastPolicies[c.refund_id].length)
+      ? lastPolicies[c.refund_id].map(pol => `
+        <div class="policy-box" style="margin-bottom:10px">
+          <div class="pid mono">${esc(pol.id)}${pol.similarity != null ? " · similarity " + esc(pol.similarity) : ""} · ${esc(pol.retrieval || "")}</div>
+          <h3>${esc(pol.topic)}</h3>
+          <p>${esc(pol.text)}</p>
+        </div>`).join("")
+      : `<div class="policy-box">
+          <div class="pid mono">${esc(pid)}</div>
+          <h3>${esc(ptitle)}</h3>
+          <p>${esc(ptext)}</p>
+        </div>
+        <p class="fine">Submit a new customer request to see live MiniLM top-3 retrieved policies for that case.</p>`}`;
+  const verdict = c.status === "manual_review" ? "Needs a human decision"
+                : c.status === "eligible" ? "Eligible under the rules"
+                : "Not eligible";
+  const explanation = lastExplanation[c.refund_id] || c.decision_reason;
+  $("rail").innerHTML = `
+    <h2>Decision</h2>
+    <div class="verdict">${esc(verdict)}</div>
+    <div class="verdict-sub">Made by deterministic rules, not by the model.</div>
+    <div class="checks">
+      ${checksFor(c).map(k => `
+        <div class="check ${k.pass ? "pass" : "flag"}">
+          <span class="ic">${checkIcon(k.pass)}</span>
+          <div><b>${esc(k.name)}</b><span>${esc(k.note)}</span></div>
+          <span class="val">${esc(k.val)}</span>
+        </div>`).join("")}
+    </div>
+    <div class="explain"><span>Explanation</span>${esc(explanation)}</div>
+    ${c.status === "manual_review" ? `
+      <div class="actions">
+        <button class="btn approve" id="approveBtn">Approve</button>
+        <button class="btn reject" id="rejectBtn">Reject</button>
+      </div>
+      <div class="fine">Preview only. These buttons do not write to the database until the approval API is built.</div>` : ""}
+    <div class="guardrails">
+      <div><span>Decision source</span><b>Rules</b></div>
+      <div><span>Model role</span><b>Explanation only</b></div>
+      <div><span>Explanation mode</span><b>${esc(lastMode[c.refund_id] || "Template")}</b></div>
+      <div><span>Money moved</span><b>No</b></div>
+      <div><span>Payment</span><b>Mock only</b></div>
+    </div>`;
+  const approve = $("approveBtn"), reject = $("rejectBtn");
+  if(approve) approve.onclick = () => toast("Approval is not wired to the backend yet. Nothing was changed.");
+  if(reject) reject.onclick = () => toast("Rejection is not wired to the backend yet. Nothing was changed.");
+  try{
+    const data = await api("/refunds/" + encodeURIComponent(id) + "/audit");
+    const items = data.events.map(e => `
+      <li class="done"><b>${esc(title(e.event_type))}</b>
+      <p>${esc(when(e.created_at))}${e.details && e.details.status ? " · " + esc(title(e.details.status)) : ""}</p></li>`);
+    if(c.status === "manual_review")
+      items.push(`<li><b>Waiting for approval</b><p>An authorised reviewer decides from here.</p></li>`);
+    $("timeline").innerHTML = items.join("");
+  }catch(e){
+    $("timeline").innerHTML = "<li>Audit trail unavailable.</li>";
+  }
+}
+async function loadReviewer(selectId){
+  cases = (await api("/refunds")).refunds;
+  renderQueue();
+  const target = (selectId && cases.find(c => c.refund_id === selectId))
+    || cases.find(c => c.status === "manual_review") || cases[0];
+  if(target) await selectCase(target.refund_id);
+  try{
+    const ev = await api("/evaluation");
+    if(ev.status === "ok"){
+      $("evalSub").textContent =
+        ev.passed + " of " + ev.total_scenarios + " labelled scenarios passed. " +
+        "Rules only, LLM explanation quality is not evaluated.";
+      $("evalRows").innerHTML = Object.entries(ev.by_category).map(([cat, n]) => `
+        <div class="rowline"><div><b>${esc(title(cat))}</b></div>
+        <span class="tag">${esc(n.passed)}/${esc(n.total)}</span></div>`).join("");
+    } else {
+      $("evalRows").innerHTML =
+        '<div class="rowline"><div><b>Report not generated yet</b><p>Run python eval/run_eval.py</p></div></div>';
+    }
+  }catch(e){ /* evaluation panel stays as loading text */ }
+  reviewerLoaded = true;
+}
+document.querySelectorAll("#filters button").forEach(b =>
+  b.onclick = () => {
+    document.querySelectorAll("#filters button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active"); filter = b.dataset.filter; renderQueue();
+  });
+
+/* ---------- View toggle and init ---------- */
+let showingReviewer = false;
+async function showReviewer(selectId){
+  showingReviewer = true;
+  $("customerView").hidden = true;
+  $("reviewerView").hidden = false;
+  $("viewToggle").textContent = "Customer view";
+  window.scrollTo({top:0});
+  try{ await loadReviewer(selectId); }
+  catch(e){ toast("Could not reach the ReturnGuard API."); }
+}
+function showCustomer(){
+  showingReviewer = false;
+  $("reviewerView").hidden = true;
+  $("customerView").hidden = false;
+  $("viewToggle").textContent = "Reviewer view";
+  window.scrollTo({top:0});
+}
+$("viewToggle").onclick = () => showingReviewer ? showCustomer() : showReviewer();
+
+async function init(){
+  renderWizard();
+  try{
+    const health = await api("/health");
+    $("apiState").textContent = health.status === "ok" ? "Demo · API online" : "Demo";
+    orders = (await api("/orders")).orders;
+    if(wiz.step === 1) renderStep1();
+  }catch(e){
+    $("apiState").textContent = "API offline";
+    $("wizard").innerHTML = `
+      <h1>We cannot load your orders</h1>
+      <p class="lede">The demo service is not responding. Please try again in a moment.</p>
+      <button class="continue-btn" onclick="location.reload()">Try again</button>`;
+  }
+}
+init();
+</script>
+</body>
+</html>
