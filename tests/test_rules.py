@@ -87,3 +87,23 @@ def test_exactly_30_days_is_inside_refund_window():
     )
 
     assert result["status"] == "eligible"
+
+
+def test_missing_item_from_package_requires_manual_review():
+    result = evaluate_refund(
+        make_order(),
+        "An item is missing from my delivered order.",
+    )
+
+    assert result["status"] == "manual_review"
+    assert "missing_delivery_verification" in result["risk_flags"]
+
+
+def test_expired_item_requires_manual_review():
+    result = evaluate_refund(
+        make_order(),
+        "The item delivered was expired.",
+    )
+
+    assert result["status"] == "manual_review"
+    assert "product_issue_review" in result["risk_flags"]
