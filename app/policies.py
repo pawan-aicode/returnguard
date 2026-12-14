@@ -7,9 +7,9 @@ These are invented examples for development, not real company policies.
 DEMO_POLICIES = [
     {
         "id": "POL-001",
-        "topic": "Damaged or defective products",
+        "topic": "Damaged, wrong or expired products",
         "text": (
-            "DEMO POLICY: Customers reporting a damaged or defective product "
+            "DEMO POLICY: Customers reporting a damaged, defective, wrong or expired product "
             "should provide an explanation of the problem and, where required, "
             "supporting evidence such as photographs. Eligible claims submitted "
             "within the applicable return window may qualify for a refund or "

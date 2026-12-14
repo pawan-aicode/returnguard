@@ -220,10 +220,12 @@ def evaluate_refund(order, reason):
         "never received", "not received", "missing delivery",
         "never arrived", "not delivered", "says delivered",
         "didn't arrive", "did not arrive",
+        "item is missing", "missing item", "missing from",
+        "not in the package",
     )):
         flags.append("missing_delivery_verification")
     elif any(term in reason_text for term in (
-        "damaged", "defective", "broken", "faulty",
+        "damaged", "defective", "broken", "faulty", "expired",
         "wrong item", "incorrect item",
     )):
         flags.append("product_issue_review")
