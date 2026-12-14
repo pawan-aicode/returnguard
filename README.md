@@ -206,7 +206,7 @@ python -m pytest -v
 python eval/run_eval.py
 ```
 
-11 tests pass: 8 deterministic rule tests and 3 explanation-mode tests,
+13 tests pass: 10 deterministic rule tests and 3 explanation-mode tests,
 including hosted-failure fallback to template.
 
 The evaluation set in `eval/scenarios.json` has 50 labelled scenarios
