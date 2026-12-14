@@ -42,3 +42,9 @@ app/main.py.before_langgraph
 
 # Python cache directories
 __pycache__/
+
+# Local demo recordings and superseded UI screenshots
+screenshots/*.mp4
+screenshots/returnguard-live-demo-poster.png
+screenshots/returnguard-dashboard.png
+screenshots/returnguard-deploy-ready-ui.png
