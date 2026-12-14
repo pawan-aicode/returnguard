@@ -1,10 +1,9 @@
 
 from typing import TypedDict, Any
 
-import requests
-from fastapi import HTTPException
 from langgraph.graph import StateGraph, START, END
 
+from app.explanation import explain
 from app.main import evaluate_refund, get_db
 from app.retrieval import retrieve_policies
 
@@ -16,6 +15,8 @@ class RefundState(TypedDict, total=False):
     decision: dict
     retrieved_policies: list
     ai_explanation: str
+    explanation_mode: str
+    llm_model: Any
 
 
 def fetch_order(state: RefundState) -> dict:
@@ -40,75 +41,38 @@ def evaluate_decision(state: RefundState) -> dict:
 
 def retrieve_policy_context(state: RefundState) -> dict:
     """Retrieve relevant synthetic policies."""
-    policies = retrieve_policies(
-        f"{state['reason']} refund eligibility return window delivery",
-        top_k=3,
+    flag_terms = {
+        "outside_refund_window": "return window 30 days",
+        "high_value_refund": "high-value refunds manual review threshold",
+        "high_refund_history": "previous refund history",
+        "missing_delivery_verification": "missing deliveries not received",
+        "product_issue_review": "damaged defective products evidence",
+    }
+    flags = state["decision"].get("risk_flags", [])
+    query = state["reason"] + " " + " ".join(
+        flag_terms.get(flag, "") for flag in flags
     )
+    policies = retrieve_policies(query, top_k=3)
     return {"retrieved_policies": policies}
 
 
 def generate_explanation(state: RefundState) -> dict:
-    """Use local Ollama to explain, never change, the decision."""
-    order = state["order"]
-    decision = state["decision"]
-    policies = state["retrieved_policies"]
+    """Explain, never change, the decision.
 
-    policy_context = "\n\n".join(
-        f"[{p['id']}] {p['topic']}: {p['text']}"
-        for p in policies
+    Mode comes from EXPLANATION_MODE: template by default, optional
+    hosted LLM API or local Ollama, always with template fallback.
+    """
+    result = explain(
+        order=state["order"],
+        decision=state["decision"],
+        policies=state["retrieved_policies"],
+        reason=state["reason"],
     )
-
-    prompt = f"""
-You are ReturnGuard, an assistant explaining refund decisions.
-
-These are synthetic demonstration policies, not real company terms.
-Do not invent policies. The deterministic decision is authoritative.
-Never claim that a refund has been processed or money transferred.
-
-ORDER FACTS
-Order ID: {order['order_id']}
-Amount: {order['amount']}
-Days since purchase: {order['days_since_purchase']}
-Previous refunds: {order['previous_refunds']}
-Customer reason: {state['reason']}
-
-DETERMINISTIC DECISION
-Status: {decision['status']}
-Risk flags: {decision['risk_flags']}
-Decision reason: {decision['decision_reason']}
-
-RETRIEVED POLICY CONTEXT
-{policy_context}
-
-Explain the decision in 2-3 simple sentences. Mention relevant policy
-information without allowing it to override the deterministic decision.
-If manual review is required, say a human must review the case.
-"""
-
-    response = requests.post(
-        "http://localhost:11434/api/chat",
-        json={
-            "model": "qwen3:4b-q4_K_M",
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "Explain the supplied decision accurately. "
-                        "Never change or authorize a refund decision."
-                    ),
-                },
-                {"role": "user", "content": prompt},
-            ],
-            "stream": False,
-            "think": False,
-            "options": {"temperature": 0.2},
-        },
-        timeout=120,
-    )
-    response.raise_for_status()
-
-    explanation = response.json()["message"]["content"]
-    return {"ai_explanation": explanation}
+    return {
+        "ai_explanation": result["text"],
+        "explanation_mode": result["mode"],
+        "llm_model": result["model"],
+    }
 
 
 workflow = StateGraph(RefundState)
