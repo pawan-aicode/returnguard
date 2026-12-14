@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-14T16:34:42.853083+00:00",
+  "total_scenarios": 50,
+  "passed": 50,
+  "failed": 0,
+  "accuracy": 1.0,
+  "by_category": {
+    "combined": {
+      "total": 4,
+      "passed": 4
+    },
+    "eligible": {
+      "total": 10,
+      "passed": 10
+    },
+    "high_value": {
+      "total": 6,
+      "passed": 6
+    },
+    "injection": {
+      "total": 4,
+      "passed": 4
+    },
+    "missing_delivery": {
+      "total": 6,
+      "passed": 6
+    },
+    "outside_window": {
+      "total": 8,
+      "passed": 8
+    },
+    "product_issue": {
+      "total": 6,
+      "passed": 6
+    },
+    "refund_history": {
+      "total": 6,
+      "passed": 6
+    }
+  },
+  "failure_categories": {},
+  "failures": [],
+  "scope": "Deterministic rules only. LLM explanation quality is not evaluated."
+}
